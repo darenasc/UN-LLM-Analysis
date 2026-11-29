@@ -1,27 +1,15 @@
-from unittest.mock import MagicMock
+from unittest.mock import Mock
 
 import pandas as pd
-import pytest
 
 from un_llm_analysis.analysis import sentiment
-from un_llm_analysis.database import SCHEMA_DB, create_database, get_db_connection
+from un_llm_analysis.analysis.sentiment import (
+    get_existing_sentiment_analysis,
+    run_sentiment_analysis,
+)
 
 
-@pytest.fixture
-def test_db(tmp_path):
-    """Create an isolated temporary database for testing."""
-
-    db_path = tmp_path / "test.db"
-
-    create_database(
-        db_path=db_path,
-        schema_path=SCHEMA_DB,
-    )
-
-    return db_path
-
-
-def test_get_existing_sentiment_analysis(monkeypatch, conn):
+def test_get_existing_sentiment_analysis(conn, monkeypatch):
     """Test the existing sentiment analysis function."""
 
     sample_results = pd.DataFrame(
@@ -46,10 +34,10 @@ def test_get_existing_sentiment_analysis(monkeypatch, conn):
     monkeypatch.setattr(
         sentiment,
         "get_sentiment_results_between_dates",
-        lambda **kwargs: sample_results,
+        Mock(return_value=sample_results),
     )
 
-    result = sentiment.get_existing_sentiment_analysis(
+    result = get_existing_sentiment_analysis(
         conn=conn,
         start_date="2026-11-01",
         end_date="2026-11-02",
@@ -64,17 +52,17 @@ def test_get_existing_sentiment_analysis(monkeypatch, conn):
     assert result.iloc[0]["total_sections"] == 2
 
 
-def test_run_sentiment_analysis(monkeypatch, test_db):
+def test_run_sentiment_analysis(monkeypatch, conn):
     """Test the main sentiment analysis workflow."""
 
     # Mock MLflow tracking
-    mlflow_run = MagicMock()
-    mlflow_run.__enter__ = MagicMock(return_value=mlflow_run)
-    mlflow_run.__exit__ = MagicMock(return_value=False)
+    mlflow_run = Mock()
+    mlflow_run.__enter__ = Mock(return_value=mlflow_run)
+    mlflow_run.__exit__ = Mock(return_value=False)
     monkeypatch.setattr(
         sentiment.mlflow,
         "set_experiment",
-        MagicMock(),
+        Mock(),
     )
     monkeypatch.setattr(
         sentiment.mlflow,
@@ -90,7 +78,7 @@ def test_run_sentiment_analysis(monkeypatch, test_db):
         sentiment,
         "run_model_prompt",
         lambda **kwargs: {
-            "response": ('{"sentiment": "Neutral", ' '"tone": "Neutral/Informational"}')
+            "response": ('{"sentiment": "Neutral", "tone": "Neutral/Informational"}')
         },
     )
     monkeypatch.setattr(
@@ -101,11 +89,11 @@ def test_run_sentiment_analysis(monkeypatch, test_db):
     monkeypatch.setattr(
         sentiment,
         "get_db_connection",
-        lambda db_path=None: get_db_connection(test_db),
+        lambda db_path=None: conn,
     )
-    monkeypatch.setattr(sentiment.mlflow, "log_params", MagicMock())
-    monkeypatch.setattr(sentiment.mlflow, "log_text", MagicMock())
-    monkeypatch.setattr(sentiment.mlflow, "log_metrics", MagicMock())
+    monkeypatch.setattr(sentiment.mlflow, "log_params", Mock())
+    monkeypatch.setattr(sentiment.mlflow, "log_text", Mock())
+    monkeypatch.setattr(sentiment.mlflow, "log_metrics", Mock())
 
     # Sample briefing section
     section_data = pd.DataFrame(
@@ -120,7 +108,7 @@ def test_run_sentiment_analysis(monkeypatch, test_db):
     )
 
     # Execute the function
-    result = sentiment.run_sentiment_analysis(
+    result = run_sentiment_analysis(
         section_data=section_data,
         start_date="2026-11-01",
         end_date="2026-11-01",
