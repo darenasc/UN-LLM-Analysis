@@ -186,6 +186,26 @@ def query(
 
 
 @app.command()
+def download_and_analyse(
+    since: Annotated[
+        str,
+        typer.Option(
+            "--since",
+            help="Download and analyse from the given date through today, inclusive. Format: YYYY-MM-DD.",
+        ),
+    ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
+    until: Annotated[
+        str,
+        typer.Option(
+            "--until", help="End date for downloading and analysing. Format: YYYY-MM-DD."
+        ),
+    ] = None,
+):
+    """"""
+    pass
+
+
+@app.command()
 def stats(
     db_path: Annotated[str, typer.Option("--db-path", help="Path to the database file.")] = str(
         BRIEFINGS_DB_PATH
