@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Database module using sqlalchemy 2.0
+
+## [4.0.0]
+
+### Added
+- CLI using `typer` instead of `argparse`
 - CLI command to download and run analysis for briefings in a single call
 
 ## [3.0.2]
