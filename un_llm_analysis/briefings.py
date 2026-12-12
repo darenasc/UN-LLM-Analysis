@@ -19,9 +19,9 @@ briefings [OPTIONS]
 import sys
 from typing import Annotated, Optional
 
+from loguru import logger
 import pendulum
 import typer
-from loguru import logger
 
 from un_llm_analysis.config import BRIEFINGS_DB_PATH
 from un_llm_analysis.database import (
