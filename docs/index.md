@@ -37,6 +37,22 @@ source .venv/bin/activate
 deactivate
 ```
 
+## CLI `briefings`
+
+The following commands can be used from the terminal.
+
+```
+briefings [OPTIONS] COMMAND [ARGS]...
+
+  update              Download briefings for a given date or range of dates
+  check               Check existence of stored briefing data for a given date.
+  init-db             Initialize the database from schema.
+  load                Load briefings from JSON files into database.
+  query               Query briefings from the database.
+  update-and-process  Download and process the briefings.
+  stats               Show database statistics.
+```
+
 ## CLI scraper update
 
 Download UN noon briefings and save them as JSON.
@@ -78,6 +94,13 @@ briefings load --since 2026-08-12 --dry-run
 briefings query --date 2026-08-12
 briefings query --status available
 briefings stats
+```
+
+## CLI download and process
+
+```bash
+# Download and process the briefings between the dates `since` and `until`
+briefings update-and-process --since 2026-08-12 --until 2026-08-17 --model qwen3.5:4b --sdg --issues --sentiment-analysis --country-mentions
 ```
 
 ## `extractor` module

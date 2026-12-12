@@ -89,6 +89,13 @@ briefings query --status available
 briefings stats
 ```
 
+#### Download and Process
+
+```bash
+# Download and process the briefings between the dates `since` and `until`
+briefings update-and-process --since 2026-08-12 --until 2026-08-17 --model qwen3.5:4b --sdg --issues --sentiment-analysis --country-mentions
+```
+
 Use `briefings --help` or `briefings <command> --help` for more options.
 
 

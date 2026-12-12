@@ -117,6 +117,7 @@ def run_sentiment_analysis(
     model_name: str = "llama3.2:latest",
     temperature: float = 0,
     overwrite: bool = False,
+    use_mlflow: bool = False,
 ) -> dict:
     """Run sentiment and tone analysis with MLflow tracking.
 
@@ -140,6 +141,8 @@ def run_sentiment_analysis(
         temperature (float, optional): Temperature to use to query the LLM.
             Defaults to 0. Cero minimises variations in the answers.
         overwrite (bool, optional): Whether or not to overwrite previous results.
+            Defaults to False.
+        use_mlflow (bool): Whether or not to use MLflow tracking.
             Defaults to False.
 
     Returns:
@@ -208,29 +211,130 @@ def run_sentiment_analysis(
         # Initialize counters.
         success_count = 0
         error_count = 0
-        # MLflow configuration
-        mlflow.set_tracking_uri("http://127.0.0.1:5000")
-        mlflow.set_experiment("sentiment and tone analysis")
-        # Start MLflow tracking.
-        with mlflow.start_run(run_name=f"{model_name}-{sentiment_analysis_prompt_version}"):
-            mlflow.log_params(
-                {
-                    "model": model_name,
-                    "prompt_version": sentiment_analysis_prompt_version,
-                    "temperature": temperature,
-                    "n_sections": len(section_data),
-                    "start_date": start_date,
-                    "end_date": end_date,
-                    "overwrite": overwrite,
-                }
-            )
 
-            # Log the prompt template.
-            mlflow.log_text(
-                SENTIMENT_ANALYSIS_PROMPT,
-                "prompts/analysis_prompt.txt",
-            )
+        if use_mlflow:
+            # MLflow configuration
+            mlflow.set_tracking_uri("http://127.0.0.1:5000")
+            mlflow.set_experiment("sentiment and tone analysis")
+            # Start MLflow tracking.
+            with mlflow.start_run(run_name=f"{model_name}-{sentiment_analysis_prompt_version}"):
+                mlflow.log_params(
+                    {
+                        "model": model_name,
+                        "prompt_version": sentiment_analysis_prompt_version,
+                        "temperature": temperature,
+                        "n_sections": len(section_data),
+                        "start_date": start_date,
+                        "end_date": end_date,
+                        "overwrite": overwrite,
+                    }
+                )
 
+                # Log the prompt template.
+                mlflow.log_text(
+                    SENTIMENT_ANALYSIS_PROMPT,
+                    "prompts/analysis_prompt.txt",
+                )
+
+                # Process each briefing section.
+                for _, section in tqdm(
+                    section_data.iterrows(),
+                    total=len(section_data),
+                    desc=f"Classifying with {model_name}",
+                ):
+                    sentiment = None
+                    tone = None
+                    status = "error"
+                    error_message = None
+
+                    try:
+                        # Handle missing section text.
+                        text_value = section.get("section_text")
+
+                        section_text = "" if pd.isna(text_value) else str(text_value).strip()
+
+                        # Check whether section text is available.
+                        if not section_text:
+                            raise ValueError("Section text is empty.")
+
+                        # Construct the prompt.
+                        prompt = SENTIMENT_ANALYSIS_PROMPT.format(
+                            text=section_text,
+                        )
+
+                        # Call the existing Ollama interface.
+                        result = run_model_prompt(
+                            model=model_name,
+                            prompt=prompt,
+                            think=False,
+                            temperature=temperature,
+                        )
+
+                        # Extract the model response.
+                        result_text = result["response"]
+
+                        if not result_text:
+                            raise ValueError("The model returned an empty response.")
+
+                        # Parse the JSON response.
+                        model_result = json.loads(result_text)
+
+                        if not isinstance(model_result, dict):
+                            raise ValueError("Model response must be a JSON object.")
+
+                        # Extract sentiment and tone.
+                        sentiment = model_result.get("sentiment")
+                        tone = model_result.get("tone")
+
+                        # Validate sentiment.
+                        if sentiment not in VALID_SENTIMENTS:
+                            raise ValueError(
+                                f"Invalid sentiment label: {sentiment!r}. "
+                                f"Expected one of "
+                                f"{sorted(VALID_SENTIMENTS)}"
+                            )
+
+                        # Validate tone.
+                        if tone not in VALID_TONES:
+                            raise ValueError(
+                                f"Invalid tone label: {tone!r}. "
+                                f"Expected one of {sorted(VALID_TONES)}"
+                            )
+
+                        # Mark the result as successful.
+                        status = "success"
+                        success_count += 1
+
+                    except Exception as exc:
+                        # Record errors without stopping the entire loop.
+                        error_message = f"{type(exc).__name__}: {exc}"
+                        error_count += 1
+
+                        logger.error(
+                            f"Analysis failed for section {section.get('section_id')}: {error_message}"
+                        )
+
+                    # Save each result, including failures.
+                    insert_sentiment_analysis(
+                        conn=conn,
+                        analysis_id=analysis_id,
+                        briefing_id=int(section.briefing_id),
+                        section_id=int(section.section_id),
+                        briefing_date=section.get("briefing_date"),
+                        sentiment=sentiment,
+                        tone=tone,
+                        status=status,
+                        error_message=error_message,
+                    )
+
+                # Log final metrics to MLflow.
+                mlflow.log_metrics(
+                    {
+                        "successful_sections": success_count,
+                        "failed_sections": error_count,
+                    }
+                )
+        else:
             # Process each briefing section.
             for _, section in tqdm(
                 section_data.iterrows(),
@@ -321,14 +425,6 @@ def run_sentiment_analysis(
                     status=status,
                     error_message=error_message,
                 )
-
-            # Log final metrics to MLflow.
-            mlflow.log_metrics(
-                {
-                    "successful_sections": success_count,
-                    "failed_sections": error_count,
-                }
-            )
 
         # Return the analysis summary.
         summary = {
