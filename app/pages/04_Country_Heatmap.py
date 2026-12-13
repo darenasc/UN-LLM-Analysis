@@ -108,7 +108,7 @@ with tab2:
     m = gdf_map.explore(column="Mentions", tooltip=["NAME", "Mentions"], cmap=color_selection)  # type: ignore
     container_map = st.container(border=True)
     with container_map:
-        st_folium(m, height=350)
+        st_folium(m, height=350, use_container_width=True)
         st.caption(
             f"Country mentions data between {date.fromisoformat(str(df_country.briefing_id.min())).isoformat()} and {date.fromisoformat(str(df_country.briefing_id.max())).isoformat()}"
         )
