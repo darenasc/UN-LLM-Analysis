@@ -1,4 +1,4 @@
-name: CI
+name: CI and Docs Deployment
 
 on:
   push:
@@ -7,10 +7,14 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  UV_LOCKED: "true" # Enforce locked mode for uv
 
 jobs:
   checks:
+    name: Code Checks and Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -23,10 +27,10 @@ jobs:
           python-version-file: pyproject.toml
 
       - name: Install uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install dependencies
-        run: uv sync --locked
+        run: uv sync
 
       - name: Run pre-commit check
         run: uv run prek run --all-files
@@ -34,12 +38,33 @@ jobs:
       - name: Run tests
         run: uv run pytest
 
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+  deploy-docs:
+    name: Deploy Documentation
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
         with:
-          python-version: 3.12
-      - uses: actions/cache@v5
+          python-version-file: pyproject.toml
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Cache docs resources
+        uses: actions/cache@v6
         with:
-          key: ${{ github.ref }}
+          key: mkdocs-${{ github.run_id }}
+          restore-keys: mkdocs-
           path: .cache
-      - run: uv run mkdocs gh-deploy --force
+
+      - name: Deploy docs
+        run: uv run mkdocs gh-deploy --force
