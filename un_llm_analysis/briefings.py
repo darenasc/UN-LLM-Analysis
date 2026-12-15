@@ -56,13 +56,23 @@ app = typer.Typer()
 @app.command()
 def update(
     since: Annotated[
-        str, typer.Option("--since", help="Date to download briefings")
+        str,
+        typer.Option(
+            "--since",
+            help="Date to download briefings",
+        ),
     ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
-    until: Annotated[Optional[str], typer.Option("--until", help="End date for briefings")] = None,
+    until: Annotated[
+        Optional[str],
+        typer.Option(
+            "--until",
+            help="End date for briefings",
+        ),
+    ] = None,
     overwrite: Annotated[
         bool,
         typer.Option(
-            "--overwrite", help="Re-download and overwrite existing data instead of skipping it"
+            help="Re-download and overwrite existing data instead of skipping it",
         ),
     ] = False,
 ):
@@ -88,7 +98,11 @@ def update(
 @app.command()
 def check(
     check_date: Annotated[
-        str, typer.Option("--date", help="Date to check for existing briefings")
+        str,
+        typer.Option(
+            "--date",
+            help="Date to check for existing briefings",
+        ),
     ],
 ):
     """Check existence of stored briefing data for a given date.
@@ -109,9 +123,13 @@ def check(
 
 @app.command()
 def init_db(
-    db_path: Annotated[str, typer.Option("--db-path", help="Path to the database file")] = str(
-        BRIEFINGS_DB_PATH
-    ),
+    db_path: Annotated[
+        str,
+        typer.Option(
+            "--db-path",
+            help="Path to the database file",
+        ),
+    ] = str(BRIEFINGS_DB_PATH),
 ):
     """Initialize the database from schema.
 
@@ -135,16 +153,21 @@ def load(
     until: Annotated[
         Optional[str],
         typer.Option(
-            "--until", help="End date for loading briefings to the database. Format: YYYY-MM-DD."
+            "--until",
+            help="End date for loading briefings to the database. Format: YYYY-MM-DD.",
         ),
     ] = None,
     overwrite: Annotated[
         bool,
-        typer.Option(help="Re-load and overwrite existing data instead of skipping it."),
+        typer.Option(
+            help="Re-load and overwrite existing data instead of skipping it.",
+        ),
     ] = False,
     dry_run: Annotated[
         bool,
-        typer.Option(help="Preview what would be loaded without actually loading."),
+        typer.Option(
+            help="Preview what would be loaded without actually loading.",
+        ),
     ] = False,
 ):
     """Load briefings from JSON files into database.
@@ -176,10 +199,18 @@ def load(
 @app.command()
 def query(
     query_date: Annotated[
-        str, typer.Option("--date", help="Date of the briefing to query. Format: YYYY-MM-DD.")
+        str,
+        typer.Option(
+            "--date",
+            help="Date of the briefing to query. Format: YYYY-MM-DD.",
+        ),
     ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
     status: Annotated[
-        FetchStatus, typer.Option("--status", help="Status of the briefing to query.")
+        FetchStatus,
+        typer.Option(
+            "--status",
+            help="Status of the briefing to query.",
+        ),
     ] = "available",
 ):
     """Query briefings from the database.
@@ -209,22 +240,51 @@ def update_and_process(
     until: Annotated[
         str,
         typer.Option(
-            "--until", help="End date for downloading and analysing. Format: YYYY-MM-DD."
+            "--until",
+            help="End date for downloading and analysing. Format: YYYY-MM-DD.",
         ),
     ] = None,
-    model: Annotated[str, typer.Option(help="Model to use for analysis.")] = "qwen3.5:4b",
-    temperature: Annotated[float, typer.Option(help="Temperature for the model.")] = 0.0,
+    model: Annotated[
+        str,
+        typer.Option(
+            help="Model to use for analysis.",
+        ),
+    ] = "qwen3.5:4b",
+    temperature: Annotated[
+        float,
+        typer.Option(
+            help="Temperature for the model.",
+        ),
+    ] = 0.0,
     overwrite: Annotated[
         bool,
-        typer.Option(help="Re-load and overwrite existing data instead of skipping it."),
+        typer.Option(
+            help="Re-load and overwrite existing data instead of skipping it.",
+        ),
     ] = False,
-    sdg: Annotated[bool, typer.Option(help="Include SDG data in the analysis.")] = True,
-    issues: Annotated[bool, typer.Option(help="Include issue data in the analysis.")] = True,
+    sdg: Annotated[
+        bool,
+        typer.Option(
+            help="Include SDG data in the analysis.",
+        ),
+    ] = True,
+    issues: Annotated[
+        bool,
+        typer.Option(
+            help="Include issue data in the analysis.",
+        ),
+    ] = True,
     sentiment_analysis: Annotated[
-        bool, typer.Option(help="Include sentiment analysis in the analysis.")
+        bool,
+        typer.Option(
+            help="Include sentiment analysis in the analysis.",
+        ),
     ] = True,
     country_mentions: Annotated[
-        bool, typer.Option(help="Include country mention data in the analysis.")
+        bool,
+        typer.Option(
+            help="Include country mention data in the analysis.",
+        ),
     ] = True,
 ):
     """Download and process the briefings.
@@ -304,9 +364,13 @@ def update_and_process(
 
 @app.command()
 def stats(
-    db_path: Annotated[str, typer.Option("--db-path", help="Path to the database file.")] = str(
-        BRIEFINGS_DB_PATH
-    ),
+    db_path: Annotated[
+        str,
+        typer.Option(
+            "--db-path",
+            help="Path to the database file.",
+        ),
+    ] = str(BRIEFINGS_DB_PATH),
 ):
     """Show database statistics.
 
