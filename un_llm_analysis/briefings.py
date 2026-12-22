@@ -21,11 +21,11 @@ briefings [OPTIONS]
 import sys
 from typing import Annotated, Optional
 
-from loguru import logger
 import pandas as pd
 import pendulum
-from tqdm import tqdm
 import typer
+from loguru import logger
+from tqdm import tqdm
 
 from un_llm_analysis.analysis.countries import process_country_mentions
 from un_llm_analysis.analysis.issue import (
@@ -63,7 +63,7 @@ def update(
     overwrite: Annotated[
         bool,
         typer.Option(
-            "--overwrite", help="Re-download and overwrite existing data instead of skipping it"
+            help="Re-download and overwrite existing data instead of skipping it",
         ),
     ] = False,
 ):
@@ -123,9 +123,13 @@ def check(
 
 @app.command()
 def init_db(
-    db_path: Annotated[str, typer.Option("--db-path", help="Path to the database file")] = str(
-        BRIEFINGS_DB_PATH
-    ),
+    db_path: Annotated[
+        str,
+        typer.Option(
+            "--db-path",
+            help="Path to the database file",
+        ),
+    ] = str(BRIEFINGS_DB_PATH),
 ):
     """Initialize the database from schema.
 
@@ -149,17 +153,17 @@ def load(
         Optional[str],
         typer.Option(help="Date to load briefings from. Format: YYYY-MM-DD."),
     ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
-    # until: Annotated[
-    #     Optional[str],
-    #     typer.Argument(help="End date for loading briefings to the database. Format: YYYY-MM-DD."),
-    # ] = None,
     overwrite: Annotated[
         bool,
-        typer.Option(help="Re-load and overwrite existing data instead of skipping it."),
+        typer.Option(
+            help="Re-load and overwrite existing data instead of skipping it.",
+        ),
     ] = False,
     dry_run: Annotated[
         bool,
-        typer.Option(help="Preview what would be loaded without actually loading."),
+        typer.Option(
+            help="Preview what would be loaded without actually loading.",
+        ),
     ] = False,
 ):
     """Load briefings from JSON files into database.
@@ -209,7 +213,11 @@ def query(
         str, typer.Argument(help="Date of the briefing to query. Format: YYYY-MM-DD.")
     ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
     status: Annotated[
-        FetchStatus, typer.Option("--status", help="Status of the briefing to query.")
+        FetchStatus,
+        typer.Option(
+            "--status",
+            help="Status of the briefing to query.",
+        ),
     ] = "available",
 ):
     """Query briefings from the database.
@@ -243,23 +251,37 @@ def update_and_process(
             help="Download and analyse from the given date through today, inclusive. Format: YYYY-MM-DD.",
         ),
     ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
-    # until: Annotated[
-    #     str,
-    #     typer.Argument(help="End date for downloading and analysing. Format: YYYY-MM-DD."),
-    # ] = None,
     model: Annotated[str, typer.Option(help="Model to use for analysis.")] = "qwen3.5:4b",
     temperature: Annotated[float, typer.Option(help="Temperature for the model.")] = 0.0,
     overwrite: Annotated[
         bool,
-        typer.Option(help="Re-load and overwrite existing data instead of skipping it."),
+        typer.Option(
+            help="Re-load and overwrite existing data instead of skipping it.",
+        ),
     ] = False,
-    sdg: Annotated[bool, typer.Option(help="Include SDG data in the analysis.")] = True,
-    issues: Annotated[bool, typer.Option(help="Include issue data in the analysis.")] = True,
+    sdg: Annotated[
+        bool,
+        typer.Option(
+            help="Include SDG data in the analysis.",
+        ),
+    ] = True,
+    issues: Annotated[
+        bool,
+        typer.Option(
+            help="Include issue data in the analysis.",
+        ),
+    ] = True,
     sentiment_analysis: Annotated[
-        bool, typer.Option(help="Include sentiment analysis in the analysis.")
+        bool,
+        typer.Option(
+            help="Include sentiment analysis in the analysis.",
+        ),
     ] = True,
     country_mentions: Annotated[
-        bool, typer.Option(help="Include country mention data in the analysis.")
+        bool,
+        typer.Option(
+            help="Include country mention data in the analysis.",
+        ),
     ] = True,
 ):
     """Download and process the briefings.
@@ -289,7 +311,6 @@ def update_and_process(
 
     logger.info(f"Running full process from {_start_date} to {_end_date}")
     logger.info("Downloading briefings from the web...")
-    # until = until or since
     update(
         start_date=_start_date.format("YYYY-MM-DD"),
         end_date=_end_date.format("YYYY-MM-DD"),
