@@ -55,10 +55,11 @@ app = typer.Typer()
 
 @app.command()
 def update(
+    start_date: Annotated[Optional[str], typer.Argument(help="Start date for briefings")] = None,
+    end_date: Annotated[Optional[str], typer.Argument(help="End date for briefings")] = None,
     since: Annotated[
-        str, typer.Option("--since", help="Date to download briefings")
-    ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
-    until: Annotated[Optional[str], typer.Option("--until", help="End date for briefings")] = None,
+        Optional[str], typer.Option("--since", help="Date to download briefings")
+    ] = None,
     overwrite: Annotated[
         bool,
         typer.Option(
@@ -66,9 +67,11 @@ def update(
         ),
     ] = False,
 ):
-    """Download briefings for a given date or range of dates
+    """Download briefings for a given date or range of dates.
 
     Download UN noon briefings and save them as JSON.
+
+    By default download the briefing of the current date.
 
     Use positional dates or the --since option, but do not combine them.
 
@@ -77,19 +80,30 @@ def update(
     Scraped raw data location:
       PROJ_ROOT/data/raw/briefings/YYYY/YYYY-MM/YYYY-MM-DD.json
     """
-    start_date = pendulum.parse(since).date()
-    end_date = pendulum.parse(until).date() if until else start_date
+    _start_date = None
+    _end_date = None
+    if since:
+        _start_date = pendulum.parse(since).date()
+        _end_date = (
+            pendulum.parse(end_date).date()
+            if end_date
+            else pendulum.now(tz="America/New_York").date()
+        )
+    elif start_date is not None:
+        _start_date = pendulum.parse(start_date).date()
+        _end_date = pendulum.parse(end_date).date() if end_date else _start_date
+    else:
+        _start_date = pendulum.now(tz="America/New_York").date()
+        _end_date = _start_date
 
-    logger.info(f"Updating briefings from {start_date} to {end_date}, {overwrite=} ...")
-    scrape_between_dates(start_date, end_date, overwrite=overwrite)
+    logger.info(f"Updating briefings from {_start_date} to {_end_date}, {overwrite=} ...")
+    scrape_between_dates(start_date=_start_date, end_date=_end_date, overwrite=overwrite)
     logger.info("Update complete.")
 
 
 @app.command()
 def check(
-    check_date: Annotated[
-        str, typer.Option("--date", help="Date to check for existing briefings")
-    ],
+    date: Annotated[str, typer.Argument(help="Date to check for existing briefings")],
 ):
     """Check existence of stored briefing data for a given date.
 
@@ -101,10 +115,10 @@ def check(
     Scraped raw data location:
         PROJ_ROOT/data/raw/briefings/YYYY/YYYY-MM/YYYY-MM-DD.json
     """
-    if _is_briefing_scraped(briefing_date=pendulum.parse(check_date).date()):
-        logger.info(f"Briefing for {check_date} exists in the data directory.")
+    if _is_briefing_scraped(briefing_date=pendulum.parse(date).date()):
+        logger.info(f"Briefing for {date} exists in the data directory.")
     else:
-        logger.info(f"Briefing for {check_date} does NOT exist in the data directory.")
+        logger.info(f"Briefing for {date} does NOT exist in the data directory.")
 
 
 @app.command()
@@ -125,19 +139,20 @@ def init_db(
 
 @app.command()
 def load(
-    since: Annotated[
-        str,
-        typer.Option(
-            "--since",
-            help="Load from the given date through today, inclusive. Format: YYYY-MM-DD.",
-        ),
-    ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
-    until: Annotated[
-        Optional[str],
-        typer.Option(
-            "--until", help="End date for loading briefings to the database. Format: YYYY-MM-DD."
-        ),
+    start_date: Annotated[
+        Optional[str], typer.Argument(help="Start date for loading briefings. Format: YYYY-MM-DD.")
     ] = None,
+    end_date: Annotated[
+        Optional[str], typer.Argument(help="End date for loading briefings. Format: YYYY-MM-DD.")
+    ] = None,
+    since: Annotated[
+        Optional[str],
+        typer.Option(help="Date to load briefings from. Format: YYYY-MM-DD."),
+    ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
+    # until: Annotated[
+    #     Optional[str],
+    #     typer.Argument(help="End date for loading briefings to the database. Format: YYYY-MM-DD."),
+    # ] = None,
     overwrite: Annotated[
         bool,
         typer.Option(help="Re-load and overwrite existing data instead of skipping it."),
@@ -158,13 +173,28 @@ def load(
 
         --overwrite and --dry-run may be added to any form.
     """
-    start_date = pendulum.parse(since).date()
-    end_date = pendulum.parse(until).date() if until else start_date
+    _start_date = None
+    _end_date = None
+    if since:
+        _start_date = pendulum.parse(since).date()
+        _end_date = (
+            pendulum.parse(end_date).date()
+            if end_date
+            else pendulum.today(tz="America/New_York").date()
+        )
+    elif start_date is not None:
+        _start_date = pendulum.parse(start_date).date()
+        _end_date = pendulum.parse(end_date).date() if end_date else _start_date
+    else:
+        _start_date = pendulum.now(tz="America/New_York").date()
+        _end_date = _start_date
 
-    logger.info(f"Loading briefings from {start_date} to {end_date}, {overwrite=}, {dry_run=}...")
+    logger.info(
+        f"Loading briefings from {_start_date} to {_end_date}, {overwrite=}, {dry_run=}..."
+    )
     success = load_briefings_between_dates(
-        start_date=start_date,
-        end_date=end_date,
+        start_date=_start_date,
+        end_date=_end_date,
         conn=get_db_connection(db_path=str(BRIEFINGS_DB_PATH)),
         overwrite=overwrite,
         dry_run=dry_run,
@@ -175,8 +205,8 @@ def load(
 
 @app.command()
 def query(
-    query_date: Annotated[
-        str, typer.Option("--date", help="Date of the briefing to query. Format: YYYY-MM-DD.")
+    date: Annotated[
+        str, typer.Argument(help="Date of the briefing to query. Format: YYYY-MM-DD.")
     ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
     status: Annotated[
         FetchStatus, typer.Option("--status", help="Status of the briefing to query.")
@@ -186,9 +216,9 @@ def query(
 
     Query and display briefings by date or status
     """
-    if query_date:
+    if date:
         query_briefing_by_date(
-            query_date=pendulum.parse(query_date).date(),
+            query_date=pendulum.parse(date).date(),
             conn=get_db_connection(db_path=str(BRIEFINGS_DB_PATH)),
         )
     else:
@@ -199,19 +229,24 @@ def query(
 
 @app.command()
 def update_and_process(
+    start_date: Annotated[
+        Optional[str],
+        typer.Argument(help="Start date for downloading and analysing. Format: YYYY-MM-DD."),
+    ] = None,
+    end_date: Annotated[
+        Optional[str],
+        typer.Argument(help="End date for downloading and analysing. Format: YYYY-MM-DD."),
+    ] = None,
     since: Annotated[
         str,
         typer.Option(
-            "--since",
             help="Download and analyse from the given date through today, inclusive. Format: YYYY-MM-DD.",
         ),
     ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
-    until: Annotated[
-        str,
-        typer.Option(
-            "--until", help="End date for downloading and analysing. Format: YYYY-MM-DD."
-        ),
-    ] = None,
+    # until: Annotated[
+    #     str,
+    #     typer.Argument(help="End date for downloading and analysing. Format: YYYY-MM-DD."),
+    # ] = None,
     model: Annotated[str, typer.Option(help="Model to use for analysis.")] = "qwen3.5:4b",
     temperature: Annotated[float, typer.Option(help="Temperature for the model.")] = 0.0,
     overwrite: Annotated[
@@ -236,26 +271,58 @@ def update_and_process(
     - Process sentiment analysis
     - Process country mentions
     """
-    logger.info(f"Running full process from {since} to {until}")
+    _start_date = None
+    _end_date = None
+    if since:
+        _start_date = pendulum.parse(since).date()
+        _end_date = (
+            pendulum.parse(end_date).date()
+            if end_date
+            else pendulum.now(tz="America/New_York").date()
+        )
+    elif start_date is not None:
+        _start_date = pendulum.parse(start_date).date()
+        _end_date = pendulum.parse(end_date).date() if end_date else _start_date
+    else:
+        _start_date = pendulum.now(tz="America/New_York").date()
+        _end_date = _start_date
+
+    logger.info(f"Running full process from {_start_date} to {_end_date}")
     logger.info("Downloading briefings from the web...")
-    until = until or since
-    update(since=since, until=until, overwrite=overwrite)
+    # until = until or since
+    update(
+        start_date=_start_date.format("YYYY-MM-DD"),
+        end_date=_end_date.format("YYYY-MM-DD"),
+        overwrite=overwrite,
+    )
 
     logger.info("Loading data to the database...")
-    load(since=since, until=until, overwrite=overwrite)
+    load(
+        start_date=_start_date.format("YYYY-MM-DD"),
+        end_date=_end_date.format("YYYY-MM-DD"),
+        overwrite=overwrite,
+    )
 
     if sdg:
         logger.info("Extracting SDG mentions from sections...")
         conn = get_db_connection()
         extract_sdg_mentions_from_sections(
-            conn=conn, start_date=since, end_date=until, model=model, overwrite=overwrite
+            conn=conn,
+            start_date=_start_date.format("YYYY-MM-DD"),
+            end_date=_end_date.format("YYYY-MM-DD"),
+            model=model,
+            overwrite=overwrite,
         )
 
     if country_mentions:
         logger.info("Processing country mentions...")
         conn = get_db_connection()
         process_country_mentions(
-            conn=conn, start_date=since, end_date=until, model=model, overwrite=overwrite
+            conn=conn,
+            start_date=_start_date.format("YYYY-MM-DD"),
+            end_date=_end_date.format("YYYY-MM-DD"),
+            model=model,
+            overwrite=overwrite,
         )
 
     if issues:
@@ -264,8 +331,8 @@ def update_and_process(
         conn = get_db_connection()
         map_issue_to_sections(
             conn=conn,
-            start_date=since,
-            end_date=until,
+            start_date=_start_date.format("YYYY-MM-DD"),
+            end_date=_end_date.format("YYYY-MM-DD"),
             model=model,
             config=config,
             overwrite=overwrite,
@@ -274,7 +341,9 @@ def update_and_process(
 
     if sentiment_analysis:
         with get_db_connection(BRIEFINGS_DB_PATH) as conn:
-            briefings = get_briefings_between_dates(conn, since, until)
+            briefings = get_briefings_between_dates(
+                conn, _start_date.format("YYYY-MM-DD"), _end_date.format("YYYY-MM-DD")
+            )
 
         rows = []
         for briefing in tqdm(briefings):
@@ -292,8 +361,8 @@ def update_and_process(
         section_data = pd.DataFrame(rows)
         summary = run_sentiment_analysis(
             section_data=section_data,
-            start_date=since,
-            end_date=until,
+            start_date=_start_date.format("YYYY-MM-DD"),
+            end_date=_end_date.format("YYYY-MM-DD"),
             model_name=model,
             temperature=temperature,
             overwrite=overwrite,
@@ -301,10 +370,12 @@ def update_and_process(
         )
         logger.info(summary)
 
+    logger.info("Full process completed.")
+
 
 @app.command()
 def stats(
-    db_path: Annotated[str, typer.Option("--db-path", help="Path to the database file.")] = str(
+    db_path: Annotated[str, typer.Argument(help="Path to the database file.")] = str(
         BRIEFINGS_DB_PATH
     ),
 ):
