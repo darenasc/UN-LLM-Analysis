@@ -21,11 +21,11 @@ briefings [OPTIONS]
 import sys
 from typing import Annotated, Optional
 
+from loguru import logger
 import pandas as pd
 import pendulum
-import typer
-from loguru import logger
 from tqdm import tqdm
+import typer
 
 from un_llm_analysis.analysis.countries import process_country_mentions
 from un_llm_analysis.analysis.issue import (
