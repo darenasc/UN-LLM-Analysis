@@ -177,8 +177,6 @@ See the [Usage](./docs/docs/index.md) guide for the setup instructions.
 
 ## Contributors
 
-**Volunteers**: [Charles Mbayo](https://github.com/MathCodeLab1), [Daniel Wilkinson](https://github.com/daniel-lee-wilkinson), [Franz Song](https://github.com/yuanhes), [Josmy Mathew](https://github.com/josmyrose), and [Roxana Runcan](https://github.com/Roxana-Runcan)
-
-**Mentor**: [Diego Arenas](https://github.com/darenasc)
+[![Contributors](https://contrib.rocks/image?repo=darenasc/UN-LLM-Analysis)](https://github.com/darenasc/UN-LLM-Analysis/graphs/contributors)
 
 **Project Partner**: [CorrelAid](https://correlaid.org/en/)
