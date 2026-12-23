@@ -8,7 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
-- CLI command to download and run analysis for briefings in a single call
+- Refactor database module
+
+## [4.0.0]
+
+### Added
+- `briefings.py` with the CLI commands
+- CLI using `typer` instead of `argparse`
+- `briefings update-and-process` CLI command to download and run analysis for briefings in a single call
+- `use_mlflow` flag to `run_sentiment_analysis` to skip mlflow tracking to just process sections
+- Documentation page for `briefings.py`
+
+### Removed
+- `main.py` replaced by `briefings.py`
 
 ## [3.0.2]
 
