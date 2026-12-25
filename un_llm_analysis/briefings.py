@@ -19,7 +19,7 @@ briefings [OPTIONS]
 """
 
 import sys
-from typing import Annotated
+from typing import Annotated, Literal
 
 from loguru import logger
 import pandas as pd
@@ -151,7 +151,14 @@ def update(
 
 @app.command()
 def check(
-    date: Annotated[str, typer.Argument(help="Date to check for existing briefings")],
+    date: Annotated[
+        pendulum.Date,
+        typer.Argument(
+            parser=pendulum.Date.fromisoformat,
+            metavar="YYYY-MM-DD",
+            help="Date to check for existing briefings.",
+        ),
+    ],
 ):
     """Check existence of stored briefing data for a given date.
 
@@ -163,7 +170,7 @@ def check(
     Scraped raw data location:
         PROJ_ROOT/data/raw/briefings/YYYY/YYYY-MM/YYYY-MM-DD.json
     """
-    if _is_briefing_scraped(briefing_date=pendulum.parse(date).date()):
+    if _is_briefing_scraped(briefing_date=date):
         logger.info(f"Briefing for {date} exists in the data directory.")
     else:
         logger.info(f"Briefing for {date} does NOT exist in the data directory.")
@@ -237,10 +244,15 @@ def load(
 @app.command()
 def query(
     date: Annotated[
-        str, typer.Argument(help="Date of the briefing to query. Format: YYYY-MM-DD.")
-    ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
+        pendulum.Date | None,
+        typer.Argument(
+            parser=pendulum.Date.fromisoformat,
+            metavar="YYYY-MM-DD",
+            help="Date of the briefing to query.",
+        ),
+    ] = None,
     status: Annotated[
-        FetchStatus,
+        Literal[FetchStatus, "all"],
         typer.Option(
             "--status",
             help="Status of the briefing to query.",
@@ -250,15 +262,20 @@ def query(
     """Query briefings from the database.
 
     Query and display briefings by date or status
+
+    Example:
+        - briefings query 2023-01-01
+        - briefings query --status available
     """
     if date:
         query_briefing_by_date(
-            query_date=pendulum.parse(date).date(),
+            query_date=date,
             conn=get_db_connection(db_path=str(BRIEFINGS_DB_PATH)),
         )
     else:
         query_briefing_by_status(
-            status=status, conn=get_db_connection(db_path=str(BRIEFINGS_DB_PATH))
+            status=status,
+            conn=get_db_connection(db_path=str(BRIEFINGS_DB_PATH)),
         )
 
 
