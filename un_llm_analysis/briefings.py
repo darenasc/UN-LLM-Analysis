@@ -87,7 +87,6 @@ UntilOption = Annotated[
 ]
 """CLI option for specifying the end date."""
 
-
 DbPathOption = Annotated[
     Path,
     typer.Option(
@@ -95,7 +94,7 @@ DbPathOption = Annotated[
         help="Path to the database file",
     ),
 ]
-"""CLI option for specifying the database path. """
+"""CLI option for specifying the database path."""
 
 
 def _resolve_date_range(
@@ -334,9 +333,9 @@ def update_and_process(
     - Process country mentions
 
     Example:
-        - briefings update_and_process --date 2023-01-01
-        - briefings update_and_process --since 2023-01-01
-        - briefings update_and_process --since 2023-01-01 --until 2023-12-31
+        - briefings update-and-process --date 2023-01-01
+        - briefings update-and-process --since 2023-01-01
+        - briefings update-and-process --since 2023-01-01 --until 2023-12-31
     """
     _start_date, _end_date = _resolve_date_range(date=date, since=since, until=until)
 
