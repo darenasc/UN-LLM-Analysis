@@ -18,6 +18,7 @@ briefings [OPTIONS]
   stats               Show database statistics.
 """
 
+from pathlib import Path
 import sys
 from typing import Annotated, Literal
 
@@ -85,6 +86,16 @@ UntilOption = Annotated[
     ),
 ]
 """CLI option for specifying the end date."""
+
+
+DbPathOption = Annotated[
+    Path,
+    typer.Option(
+        "--db-path",
+        help="Path to the database file",
+    ),
+]
+"""CLI option for specifying the database path. """
 
 
 def _resolve_date_range(
@@ -178,13 +189,7 @@ def check(
 
 @app.command()
 def init_db(
-    db_path: Annotated[
-        str,
-        typer.Option(
-            "--db-path",
-            help="Path to the database file",
-        ),
-    ] = str(BRIEFINGS_DB_PATH),
+    db_path: DbPathOption = BRIEFINGS_DB_PATH,
 ):
     """Initialize the database from schema.
 
@@ -213,6 +218,7 @@ def load(
             help="Preview what would be loaded without actually loading.",
         ),
     ] = False,
+    db_path: DbPathOption = BRIEFINGS_DB_PATH,
 ):
     """Load briefings from JSON files into database.
 
@@ -233,7 +239,7 @@ def load(
     success = load_briefings_between_dates(
         start_date=_start_date,
         end_date=_end_date,
-        conn=get_db_connection(db_path=str(BRIEFINGS_DB_PATH)),
+        conn=get_db_connection(db_path=str(db_path)),
         overwrite=overwrite,
         dry_run=dry_run,
     )
@@ -258,6 +264,7 @@ def query(
             help="Status of the briefing to query.",
         ),
     ] = "available",
+    db_path: DbPathOption = BRIEFINGS_DB_PATH,
 ):
     """Query briefings from the database.
 
@@ -270,12 +277,12 @@ def query(
     if date:
         query_briefing_by_date(
             query_date=date,
-            conn=get_db_connection(db_path=str(BRIEFINGS_DB_PATH)),
+            conn=get_db_connection(db_path=str(db_path)),
         )
     else:
         query_briefing_by_status(
             status=status,
-            conn=get_db_connection(db_path=str(BRIEFINGS_DB_PATH)),
+            conn=get_db_connection(db_path=str(db_path)),
         )
 
 
@@ -372,7 +379,7 @@ def update_and_process(
 
     if issues:
         logger.info("Mapping issues to sections...")
-        config = GenerationConfig()
+        config = GenerationConfig(temperature=temperature)
         conn = get_db_connection()
         map_issue_to_sections(
             conn=conn,
@@ -420,9 +427,7 @@ def update_and_process(
 
 @app.command()
 def stats(
-    db_path: Annotated[str, typer.Argument(help="Path to the database file.")] = str(
-        BRIEFINGS_DB_PATH
-    ),
+    db_path: DbPathOption = BRIEFINGS_DB_PATH,
 ):
     """Show database statistics.
 
