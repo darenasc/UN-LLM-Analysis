@@ -50,16 +50,74 @@ from un_llm_analysis.scraper import (
     scrape_between_dates,
 )
 
+DateOption = Annotated[
+    pendulum.Date | None,
+    typer.Option(
+        "--date",
+        "-d",
+        parser=pendulum.Date.fromisoformat,
+        metavar="YYYY-MM-DD",
+        help="Single date. Cannot be combined with --since or --until.",
+    ),
+]
+"""CLI option for specifying a single date."""
+
+SinceOption = Annotated[
+    pendulum.Date | None,
+    typer.Option(
+        "--since",
+        "-s",
+        parser=pendulum.Date.fromisoformat,
+        metavar="YYYY-MM-DD",
+        help="Start date (inclusive).",
+    ),
+]
+"""CLI option for specifying the start date."""
+
+UntilOption = Annotated[
+    pendulum.Date | None,
+    typer.Option(
+        "--until",
+        "-u",
+        parser=pendulum.Date.fromisoformat,
+        metavar="YYYY-MM-DD",
+        help="End date (inclusive). Requires --since. Defaults to today.",
+    ),
+]
+"""CLI option for specifying the end date."""
+
+
+def _resolve_date_range(
+    date: pendulum.Date | None = None,
+    since: pendulum.Date | None = None,
+    until: pendulum.Date | None = None,
+) -> tuple[pendulum.Date, pendulum.Date]:
+    """Resolve and validate the inclusive date range."""
+    if date is not None:
+        if since is not None or until is not None:
+            raise typer.BadParameter("--date cannot be combined with --since or --until.")
+        return date, date
+
+    if since is None:
+        raise typer.BadParameter("Either --date or --since is required.")
+
+    end_date = until or pendulum.today(tz="America/New_York").date()
+    start_date = since
+
+    if start_date > end_date:
+        raise typer.BadParameter(f"--since cannot be later than {end_date}.")
+
+    return start_date, end_date
+
+
 app = typer.Typer()
 
 
 @app.command()
 def update(
-    start_date: Annotated[Optional[str], typer.Argument(help="Start date for briefings")] = None,
-    end_date: Annotated[Optional[str], typer.Argument(help="End date for briefings")] = None,
-    since: Annotated[
-        Optional[str], typer.Option("--since", help="Date to download briefings")
-    ] = None,
+    date: DateOption = None,
+    since: SinceOption = None,
+    until: UntilOption = None,
     overwrite: Annotated[
         bool,
         typer.Option(
@@ -80,21 +138,7 @@ def update(
     Scraped raw data location:
       PROJ_ROOT/data/raw/briefings/YYYY/YYYY-MM/YYYY-MM-DD.json
     """
-    _start_date = None
-    _end_date = None
-    if since:
-        _start_date = pendulum.parse(since).date()
-        _end_date = (
-            pendulum.parse(end_date).date()
-            if end_date
-            else pendulum.now(tz="America/New_York").date()
-        )
-    elif start_date is not None:
-        _start_date = pendulum.parse(start_date).date()
-        _end_date = pendulum.parse(end_date).date() if end_date else _start_date
-    else:
-        _start_date = pendulum.now(tz="America/New_York").date()
-        _end_date = _start_date
+    _start_date, _end_date = _resolve_date_range(date=date, since=since, until=until)
 
     logger.info(f"Updating briefings from {_start_date} to {_end_date}, {overwrite=} ...")
     scrape_between_dates(start_date=_start_date, end_date=_end_date, overwrite=overwrite)
@@ -143,16 +187,9 @@ def init_db(
 
 @app.command()
 def load(
-    start_date: Annotated[
-        Optional[str], typer.Argument(help="Start date for loading briefings. Format: YYYY-MM-DD.")
-    ] = None,
-    end_date: Annotated[
-        Optional[str], typer.Argument(help="End date for loading briefings. Format: YYYY-MM-DD.")
-    ] = None,
-    since: Annotated[
-        Optional[str],
-        typer.Option(help="Date to load briefings from. Format: YYYY-MM-DD."),
-    ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
+    date: DateOption = None,
+    since: SinceOption = None,
+    until: UntilOption = None,
     overwrite: Annotated[
         bool,
         typer.Option(
@@ -177,21 +214,7 @@ def load(
 
         --overwrite and --dry-run may be added to any form.
     """
-    _start_date = None
-    _end_date = None
-    if since:
-        _start_date = pendulum.parse(since).date()
-        _end_date = (
-            pendulum.parse(end_date).date()
-            if end_date
-            else pendulum.today(tz="America/New_York").date()
-        )
-    elif start_date is not None:
-        _start_date = pendulum.parse(start_date).date()
-        _end_date = pendulum.parse(end_date).date() if end_date else _start_date
-    else:
-        _start_date = pendulum.now(tz="America/New_York").date()
-        _end_date = _start_date
+    _start_date, _end_date = _resolve_date_range(date=date, since=since, until=until)
 
     logger.info(
         f"Loading briefings from {_start_date} to {_end_date}, {overwrite=}, {dry_run=}..."
@@ -237,20 +260,9 @@ def query(
 
 @app.command()
 def update_and_process(
-    start_date: Annotated[
-        Optional[str],
-        typer.Argument(help="Start date for downloading and analysing. Format: YYYY-MM-DD."),
-    ] = None,
-    end_date: Annotated[
-        Optional[str],
-        typer.Argument(help="End date for downloading and analysing. Format: YYYY-MM-DD."),
-    ] = None,
-    since: Annotated[
-        str,
-        typer.Option(
-            help="Download and analyse from the given date through today, inclusive. Format: YYYY-MM-DD.",
-        ),
-    ] = pendulum.today(tz="America/New_York").format("YYYY-MM-DD"),
+    date: DateOption = None,
+    since: SinceOption = None,
+    until: UntilOption = None,
     model: Annotated[str, typer.Option(help="Model to use for analysis.")] = "qwen3.5:4b",
     temperature: Annotated[float, typer.Option(help="Temperature for the model.")] = 0.0,
     overwrite: Annotated[
@@ -293,34 +305,20 @@ def update_and_process(
     - Process sentiment analysis
     - Process country mentions
     """
-    _start_date = None
-    _end_date = None
-    if since:
-        _start_date = pendulum.parse(since).date()
-        _end_date = (
-            pendulum.parse(end_date).date()
-            if end_date
-            else pendulum.now(tz="America/New_York").date()
-        )
-    elif start_date is not None:
-        _start_date = pendulum.parse(start_date).date()
-        _end_date = pendulum.parse(end_date).date() if end_date else _start_date
-    else:
-        _start_date = pendulum.now(tz="America/New_York").date()
-        _end_date = _start_date
+    _start_date, _end_date = _resolve_date_range(date=date, since=since, until=until)
 
     logger.info(f"Running full process from {_start_date} to {_end_date}")
     logger.info("Downloading briefings from the web...")
     update(
-        start_date=_start_date.format("YYYY-MM-DD"),
-        end_date=_end_date.format("YYYY-MM-DD"),
+        since=_start_date.format("YYYY-MM-DD"),
+        until=_end_date.format("YYYY-MM-DD"),
         overwrite=overwrite,
     )
 
     logger.info("Loading data to the database...")
     load(
-        start_date=_start_date.format("YYYY-MM-DD"),
-        end_date=_end_date.format("YYYY-MM-DD"),
+        since=_start_date.format("YYYY-MM-DD"),
+        until=_end_date.format("YYYY-MM-DD"),
         overwrite=overwrite,
     )
 
