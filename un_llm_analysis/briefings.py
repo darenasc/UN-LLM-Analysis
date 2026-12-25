@@ -1,11 +1,11 @@
 """CLI for managing the UN noon briefing project.
 
 This module provides command-line interface for:
-- Downloading briefings from from the web
+- Downloading briefings from the web
 - Initializing the database from schema
 - Loading extracted briefings from JSON files
 - Querying briefings by date or status
-- Download and process briefings in the same call
+- Downloading and processing briefings in the same call
 - Displaying database statistics
 
 briefings [OPTIONS]
@@ -19,7 +19,7 @@ briefings [OPTIONS]
 """
 
 import sys
-from typing import Annotated, Optional
+from typing import Annotated
 
 from loguru import logger
 import pandas as pd
@@ -129,9 +129,13 @@ def update(
 
     Download UN noon briefings and save them as JSON.
 
-    By default download the briefing of the current date.
+    Specify either --date for a single day or --since for a date range.
+    If --until is omitted, the range ends today (America/New_York).
 
-    Use positional dates or the --since option, but do not combine them.
+    Example:
+        - briefings update --date 2023-01-01
+        - briefings update --since 2023-01-01
+        - briefings update --since 2023-01-01 --until 2023-12-31
 
     --overwrite may be added to any form.
 
@@ -154,7 +158,7 @@ def check(
     Check if a briefing for a given date has already been downloaded and stored as JSON.
 
     Example:
-        briefings check 2026-08-12
+        - briefings check 2026-08-12
 
     Scraped raw data location:
         PROJ_ROOT/data/raw/briefings/YYYY/YYYY-MM/YYYY-MM-DD.json
@@ -207,12 +211,12 @@ def load(
 
     Load extracted briefings from JSON files into the database.
 
-    Examples:
-        briefings load 2023-01-01
-        briefings load 2023-01-01 2023-12-31
-        briefings load --since 2023-01-01
+    Example:
+        - briefings load --date 2023-01-01
+        - briefings load --since 2023-01-01
+        - briefings load --since 2023-01-01 --until 2023-12-31
 
-        --overwrite and --dry-run may be added to any form.
+    --overwrite and --dry-run may be added to any form.
     """
     _start_date, _end_date = _resolve_date_range(date=date, since=since, until=until)
 
@@ -304,21 +308,26 @@ def update_and_process(
     - Process issues
     - Process sentiment analysis
     - Process country mentions
+
+    Example:
+        - briefings update_and_process --date 2023-01-01
+        - briefings update_and_process --since 2023-01-01
+        - briefings update_and_process --since 2023-01-01 --until 2023-12-31
     """
     _start_date, _end_date = _resolve_date_range(date=date, since=since, until=until)
 
     logger.info(f"Running full process from {_start_date} to {_end_date}")
     logger.info("Downloading briefings from the web...")
     update(
-        since=_start_date.format("YYYY-MM-DD"),
-        until=_end_date.format("YYYY-MM-DD"),
+        since=_start_date,
+        until=_end_date,
         overwrite=overwrite,
     )
 
     logger.info("Loading data to the database...")
     load(
-        since=_start_date.format("YYYY-MM-DD"),
-        until=_end_date.format("YYYY-MM-DD"),
+        since=_start_date,
+        until=_end_date,
         overwrite=overwrite,
     )
 
