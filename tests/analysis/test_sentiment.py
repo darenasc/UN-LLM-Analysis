@@ -1,9 +1,11 @@
 from unittest.mock import Mock
 
 import pandas as pd
+import pytest
 
 from un_llm_analysis.analysis import sentiment
 from un_llm_analysis.analysis.sentiment import (
+    calculate_category_frequency,
     get_existing_sentiment_analysis,
     run_sentiment_analysis,
 )
@@ -119,3 +121,33 @@ def test_run_sentiment_analysis(monkeypatch, conn):
     assert result["analysis_id"] > 0
     assert result["successful_sections"] == 1
     assert result["failed_sections"] == 0
+
+
+@pytest.mark.parametrize(
+    "level",
+    ["day", "week", "month", "year"],
+)
+def test_calculate_category_frequency(level):
+    """Test the calculate_category_frequency function."""
+
+    # Sample data
+    sample_data = pd.DataFrame(
+        [
+            {"briefing_date": "2026-11-01", "sentiment": "Positive"},
+            {"briefing_date": "2026-11-01", "sentiment": "Negative"},
+            {"briefing_date": "2026-11-02", "sentiment": "Neutral"},
+            {"briefing_date": "2026-11-02", "sentiment": "Positive"},
+        ]
+    )
+
+    # Call the function
+    result = calculate_category_frequency(
+        df=sample_data,
+        level=level,
+        analysis_type="sentiment",
+    )
+
+    # Verify the result
+    assert not result.empty
+    assert set(result.columns) == {"period", "sentiment", "frequency"}
+    assert result["frequency"].sum() == 4

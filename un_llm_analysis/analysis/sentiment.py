@@ -107,6 +107,49 @@ def get_existing_sentiment_analysis(
     return matching_results
 
 
+# Calculate sentiment frequency
+def calculate_category_frequency(
+    df: pd.DataFrame,
+    level: str = "day",
+    analysis_type: str = "sentiment",
+) -> pd.DataFrame:
+    """Calculate sentiment or tone frequency over time."""
+
+    if df.empty:
+        return pd.DataFrame(columns=["period", analysis_type, "frequency"])
+
+    if analysis_type not in ["sentiment", "tone"]:
+        raise ValueError("analysis_type must be sentiment or tone")
+
+    frequency_map = {
+        "day": "D",
+        "week": "W",
+        "month": "M",
+        "year": "Y",
+    }
+
+    if level not in frequency_map:
+        raise ValueError("Level must be day, week, month or year")
+
+    df_copy = df.copy()
+
+    df_copy["briefing_date"] = pd.to_datetime(
+        df_copy["briefing_date"],
+        errors="coerce",
+    )
+
+    df_copy = df_copy.dropna(subset=["briefing_date", analysis_type])
+
+    if df_copy.empty:
+        return pd.DataFrame(columns=["period", analysis_type, "frequency"])
+
+    df_copy["period"] = df_copy["briefing_date"].dt.to_period(frequency_map[level]).dt.start_time
+
+    frequency = df_copy.groupby(["period", analysis_type]).size().reset_index(name="frequency")
+
+    return frequency
+
+
 ## sentiment analysis run
 
 
