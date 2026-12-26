@@ -43,7 +43,6 @@ dependencies = [
     "playwright",
     "plotly",
     "requests>=2.34.2",
-    "ruff>=0.17.8",
     "streamlit",
     "streamlit-folium",
     "tqdm>=4.70.1",

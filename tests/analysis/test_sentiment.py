@@ -124,10 +124,10 @@ def test_run_sentiment_analysis(monkeypatch, conn):
 
 
 @pytest.mark.parametrize(
-    "plot_by",
+    "level",
     ["day", "week", "month", "year"],
 )
-def test_calculate_category_frequency(plot_by):
+def test_calculate_category_frequency(level):
     """Test the calculate_category_frequency function."""
 
     # Sample data
@@ -141,9 +141,9 @@ def test_calculate_category_frequency(plot_by):
     )
 
     # Call the function
-    result = sentiment.calculate_category_frequency(
+    result = calculate_category_frequency(
         df=sample_data,
-        plot_by=plot_by,
+        level=level,
         analysis_type="sentiment",
     )
 

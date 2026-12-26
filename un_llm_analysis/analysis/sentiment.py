@@ -110,7 +110,7 @@ def get_existing_sentiment_analysis(
 # Calculate sentiment frequency
 def calculate_category_frequency(
     df: pd.DataFrame,
-    plot_by: str = "day",
+    level: str = "day",
     analysis_type: str = "sentiment",
 ) -> pd.DataFrame:
     """Calculate sentiment or tone frequency over time."""
@@ -128,24 +128,24 @@ def calculate_category_frequency(
         "year": "Y",
     }
 
-    if plot_by not in frequency_map:
-        raise ValueError("plot_by must be day, week, month or year")
+    if level not in frequency_map:
+        raise ValueError("Level must be day, week, month or year")
 
-    df = df.copy()
+    df_copy = df.copy()
 
-    df["briefing_date"] = pd.to_datetime(
-        df["briefing_date"],
+    df_copy["briefing_date"] = pd.to_datetime(
+        df_copy["briefing_date"],
         errors="coerce",
     )
 
-    df = df.dropna(subset=["briefing_date", analysis_type])
+    df_copy = df_copy.dropna(subset=["briefing_date", analysis_type])
 
-    if df.empty:
+    if df_copy.empty:
         return pd.DataFrame(columns=["period", analysis_type, "frequency"])
 
-    df["period"] = df["briefing_date"].dt.to_period(frequency_map[plot_by]).dt.start_time
+    df_copy["period"] = df_copy["briefing_date"].dt.to_period(frequency_map[level]).dt.start_time
 
-    frequency = df.groupby(["period", analysis_type]).size().reset_index(name="frequency")
+    frequency = df_copy.groupby(["period", analysis_type]).size().reset_index(name="frequency")
 
     return frequency
 

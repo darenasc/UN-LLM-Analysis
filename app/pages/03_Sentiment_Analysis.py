@@ -1,6 +1,3 @@
-from datetime import date, datetime
-from turtle import pd
-
 from logos import CORRELAID_LOGO  # type: ignore
 import pandas as pd  # type: ignore
 import plotly.express as px  # type: ignore
@@ -14,10 +11,6 @@ from un_llm_analysis.database import (
     get_min_max_dates_with_table,
     get_sentiment_models,
     get_sentiment_results_between_dates,
-)
-from un_llm_analysis.prompts import (
-    VALID_SENTIMENTS,
-    VALID_TONES,
 )
 
 st.logo(
@@ -54,7 +47,7 @@ model_choice = st.sidebar.selectbox(
 )
 default_level = "day"
 level_choice = st.sidebar.pills(
-    "plot_by", options=["day", "week", "month", "year"], default=default_level
+    "level", options=["day", "week", "month", "year"], default=default_level
 )
 
 
@@ -63,9 +56,18 @@ def create_analysis_plot(
     start_date: str,
     end_date: str,
     analysis_type: str = "sentiment",
-    plot_by: str = level_choice,
+    level: str = level_choice,
 ):
-    """Create a sentiment or tone frequency line chart."""
+    """
+    Create a sentiment or tone frequency line chart.
+    Args:
+        model: Model name used for the analysis.
+        start_date: Start date in YYYY-MM-DD format.
+        end_date: End date in YYYY-MM-DD format.
+        analysis_type: Either 'sentiment' or 'tone'.
+    Returns:
+        Plotly figure, or an empty dictionary if no data exists.
+    """
 
     if analysis_type not in ["sentiment", "tone"]:
         raise ValueError("analysis_type must be sentiment or tone")
@@ -85,15 +87,15 @@ def create_analysis_plot(
 
         # Filter by selected model.
         if "model_name" in df.columns:
-            df = df[df["model_name"] == model].copy()
+            df_copy = df[df["model_name"] == model].copy()
 
-        if df.empty:
+        if df_copy.empty:
             return None
 
         # Calculate frequency.
         analysis_frequency = calculate_category_frequency(
-            df=df,
-            plot_by=plot_by,
+            df=df_copy,
+            level=level,
             analysis_type=analysis_type,
         )
 
@@ -113,7 +115,7 @@ def create_analysis_plot(
                 f"{start_date} and {end_date}"
             ),
             labels={
-                "period": plot_by.capitalize(),
+                "period": level.capitalize(),
                 "frequency": "Frequency",
                 analysis_type: analysis_type.title(),
             },
@@ -130,13 +132,13 @@ fig = create_analysis_plot(
     start_date=start_date.strftime("%Y-%m-%d"),
     end_date=end_date.strftime("%Y-%m-%d"),
     analysis_type=analysis_type,
-    plot_by=level_choice,
+    level=level_choice,
 )
 
 if fig is not None:
     st.plotly_chart(
         fig,
-        use_container_width=True,
+        width="stretch",
     )
 else:
     st.warning(
